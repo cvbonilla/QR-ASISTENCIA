@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Control de Asistencia Profesional 🎓</title>
+  <!-- Librerías desde CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #4361ee;
+      --secondary: #3a0ca3;
+      --success: #4cc9f0;
+      --danger: #f72585;
+      --warning: #f8961e;
+      --info: #7209b7;
+      --light: #f8f9fa;
+      --dark: #212529;
+      --gradient: linear-gradient(135deg, #4361ee, #3a0ca3);
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      padding: 15px;
+      color: #333;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+    h1, h2, h3 {
+      text-align: center;
+      margin: 12px 0;
+      color: var(--secondary);
+    }
+    h1 {
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: 2.2rem;
+    }
+    /* Navegación por pestañas */
+    .tab-navigation {
+      display: flex;
+      justify-content: center;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 12px 24px;
+      margin: 5px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      font-weight: bold;
+      background: var(--light);
+      color: var(--dark);
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .tab-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    .tab-btn.active {
+      background: var(--gradient);
+      color: white;
+    }
+    /* Contenido de pestañas */
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Botones */
+    .btn {
+      padding: 8px 16px;
+      margin: 4px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      color: white;
+      font-size: 14px;
+    }
+    .btn:active { transform: translateY(2px); }
+    .btn-start { background: #2ecc71; font-size: 16px; padding: 12px 24px; }
+    .btn-stop  { background: #e74c3c; font-size: 16px; padding: 12px 24px; }
+    .btn-gen   { background: var(--primary); font-size: 16px; padding: 12px 24px; }
+    .btn-dl    { background: var(--info); font-size: 16px; padding: 12px 24px; }
+    .btn-clear { background: var(--warning); font-size: 16px; padding: 12px 24px; }
+    .btn-clear-all { background: var(--danger); font-size: 16px; padding: 12px 24px; }
+    .btn-search { background: var(--secondary); font-size: 16px; padding: 12px 24px; }
+    .btn-voice { background: var(--info); font-size: 16px; padding: 12px 24px; }
+    
+    /* Botones pequeños de tabla */
+    .btn-table-delete { background: var(--danger); padding: 5px 10px; font-size: 12px; }
+    .btn-table-print { background: var(--primary); padding: 5px 10px; font-size: 12px; }
+
+    /* Elementos de formulario */
+    .form-group { margin-bottom: 20px; }
+    label { display: block; margin: 10px 0 5px; font-weight: bold; color: var(--secondary); }
+    input[type="text"], select {
+      width: 100%; padding: 12px 15px; border: 2px solid #e1e5e9; border-radius: 8px;
+      font-size: 16px; transition: all 0.3s;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2); outline: none;
+    }
+    /* Video y cámara */
+    video {
+      width: 100%; max-height: 350px; background: black; border-radius: 12px;
+      display: block; margin: 15px 0; box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    /* Tabla */
+    .table-container {
+      overflow-x: auto; margin: 20px 0; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 800px; }
+    th, td { border: 1px solid #ddd; padding: 12px 10px; text-align: center; }
+    th { background: var(--gradient); color: white; font-weight: bold; }
+    tr:nth-child(even) { background-color: #f8f9fa; }
+    tr:hover { background-color: #e9ecef; }
+
+    /* === ESTILOS DEL COMPROBANTE SPLIT === */
+    .receipt-container {
+      display: flex; gap: 20px; margin: 20px 0;
+      flex-wrap: wrap; align-items: stretch;
+    }
+    .scan-receipt {
+      flex: 2; /* Datos a la izquierda */
+      min-width: 300px;
+      background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+      border-radius: 12px; padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      border-left: 5px solid var(--success);
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .receipt-qr {
+      flex: 1; /* QR a la derecha */
+      min-width: 250px;
+      background: white;
+      border-radius: 12px; padding: 20px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      border: 1px solid #ddd;
+    }
+    .receipt-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px dashed #ddd;
+    }
+    .receipt-title { font-size: 1.5rem; font-weight: bold; color: var(--secondary); }
+    .receipt-badge {
+      background: var(--success); color: white; padding: 5px 15px;
+      border-radius: 20px; font-size: 0.9rem;
+    }
+    .receipt-data { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .data-item { margin-bottom: 5px; }
+    .data-label { font-weight: bold; color: var(--secondary); font-size: 0.9rem;}
+    .data-value { font-size: 1.1rem; color: #333; font-weight: 500; }
+    
+    /* === GENERADOR QR PERSONALIZADO === */
+    #qr-output {
+      text-align: center; margin: 20px 0; padding: 20px; background: white;
+      border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      min-height: 350px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .qr-container {
+      position: relative; display: inline-block;
+      margin-bottom: 15px;
+    }
+    .qr-container img {
+      border: 4px solid #fff;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    }
+    /* LA LETRA GRANDE EN EL CENTRO */
+    .qr-overlay {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 60px; height: 60px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 32px; /* Letra bien grande */
+      color: white; border: 3px solid white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+      z-index: 10;
+    }
+    .qr-name-display {
+      font-size: 1.5rem; font-weight: bold; color: var(--secondary);
+      margin-top: 10px;
+    }
+
+    /* === MANUAL COMPLETO === */
+    .manual-container { max-width: 900px; margin: 0 auto; }
+    .manual-section {
+      background: white; border-radius: 12px; padding: 25px; margin-bottom: 25px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-left: 5px solid var(--primary);
+    }
+    .manual-header { display: flex; align-items: center; margin-bottom: 15px; }
+    .manual-icon { font-size: 2rem; margin-right: 15px; }
+    .manual-title { font-size: 1.5rem; font-weight: bold; color: var(--secondary); }
+    .manual-content { line-height: 1.6; }
+    .manual-step {
+      display: flex; align-items: flex-start; margin-bottom: 15px; padding: 15px;
+      background: #f8f9fa; border-radius: 8px;
+    }
+    .step-number {
+      background: var(--primary); color: white; width: 30px; height: 30px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: bold; margin-right: 15px; flex-shrink: 0;
+    }
+    .step-content { flex: 1; }
+    .step-title { font-weight: bold; margin-bottom: 5px; color: var(--secondary); }
+    .voice-controls { display: flex; justify-content: center; gap: 15px; margin: 20px 0; }
+
+    /* Barra de búsqueda y MENSAJES FLOTANTES */
+    .search-container { display: flex; margin: 20px 0; gap: 10px; }
+    .search-container input { flex: 1; }
+    
+    .overlay-message {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.92); display: flex; justify-content: center;
+      align-items: center; z-index: 2000; color: white;
+      text-align: center; padding: 20px; display: none;
+      flex-direction: column;
+    }
+    .success-text {
+      font-size: 3.5rem; /* Letra GIGANTE */
+      background: linear-gradient(to right, #00c853, #64dd17);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      font-family: 'Arial Black', sans-serif; text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    .error-text {
+      font-size: 3.5rem;
+      background: linear-gradient(to right, #ff5252, #ff1744);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      font-family: 'Arial Black', sans-serif; text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    .overlay-subtext {
+        font-size: 2rem; color: white; font-weight: bold;
+    }
+    
+    /* Footer */
+    .footer {
+      text-align: center; margin-top: 40px; font-size: 14px; color: #666;
+      padding-top: 20px; border-top: 1px solid #eee;
+    }
+    
+    @media (max-width: 768px) {
+      .receipt-container { flex-direction: column; }
+      .receipt-data { grid-template-columns: 1fr; }
+      .success-text { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Control de Asistencia Profesional 🎓</h1>
+    
+    <!-- Navegación por pestañas -->
+    <div class="tab-navigation">
+      <button class="tab-btn active" data-tab="scanner">Escáner QR</button>
+      <button class="tab-btn" data-tab="records">Registros</button>
+      <button class="tab-btn" data-tab="generator">Generador QR</button>
+      <button class="tab-btn" data-tab="manual">Manual</button>
+    </div>
+
+    <!-- Pestaña 1: Escáner QR -->
+    <div id="scanner" class="tab-content active">
+      <h3>Escáner de Código QR</h3>
+      <p style="text-align:center;">Presione Iniciar para activar la cámara y escanear códigos QR.</p>
+      <video id="camera" autoplay muted playsinline></video>
+      <div style="text-align: center;">
+        <button class="btn btn-start" onclick="startCamera()"><span>📷</span> Iniciar Cámara</button>
+        <button class="btn btn-stop" onclick="stopCamera()"><span>⏹️</span> Detener Cámara</button>
+      </div>
+      <div id="status" style="text-align:center; margin-top:10px;">Estado: Cámara no iniciada</div>
+
+      <!-- COMPROBANTE SPLIT -->
+      <div id="last-scan-container" class="receipt-container" style="display: none;">
+        <!-- IZQUIERDA: DATOS -->
+        <div class="scan-receipt">
+          <div class="receipt-header">
+            <div class="receipt-title">Comprobante de Asistencia</div>
+            <div class="receipt-badge">Registrado</div>
+          </div>
+          <div class="receipt-data">
+            <div class="data-item">
+              <div class="data-label">Nombre Completo:</div>
+              <div id="receipt-nombre" class="data-value">-</div>
+            </div>
+            <div class="data-item">
+              <div class="data-label">Rol:</div>
+              <div id="receipt-rol" class="data-value">-</div>
+            </div>
+            <div class="data-item">
+              <div class="data-label">NIE/Código:</div>
+              <div id="receipt-nie" class="data-value">-</div>
+            </div>
+            <div class="data-item">
+              <div class="data-label">Grado y Sección:</div>
+              <div class="data-value"><span id="receipt-grado"></span> - <span id="receipt-seccion"></span></div>
+            </div>
+            <div class="data-item">
+              <div class="data-label">Turno:</div>
+              <div id="receipt-turno" class="data-value">-</div>
+            </div>
+            <div class="data-item">
+              <div class="data-label">Fecha y Hora:</div>
+              <div class="data-value"><span id="receipt-fecha"></span> <span id="receipt-hora"></span></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- DERECHA: QR VALIDACIÓN -->
+        <div class="receipt-qr">
+          <div id="receipt-qr-code"></div>
+          <p style="margin-top:15px; text-align:center; color:#666;"><strong>QR de Validación</strong><br>Registro almacenado</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pestaña 2: Registros -->
+    <div id="records" class="tab-content">
+      <h3>Registros de Asistencia</h3>
+      <div class="search-container">
+        <input type="text" id="search-input" placeholder="Buscar por NIE, nombre, grado...">
+        <button class="btn btn-search" onclick="searchRecords()"><span>🔍</span> Buscar</button>
+      </div>
+      <div style="text-align: center; margin: 15px 0;">
+        <button class="btn btn-dl" onclick="exportToPDF()"><span>📄</span> Exportar a PDF (Global)</button>
+        <button class="btn btn-clear-all" onclick="clearAllRecords()"><span>🗑️</span> Limpiar Todo</button>
+      </div>
+      <div class="table-container">
+        <table id="attendance-table">
+          <thead>
+            <tr>
+              <th>NIE/Código</th>
+              <th>Nombre Completo</th>
+              <th>Rol</th>
+              <th>Grado</th>
+              <th>Sección</th>
+              <th>Turno</th>
+              <th>Fecha</th>
+              <th>Hora (12h)</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="attendance-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pestaña 3: Generador QR -->
+    <div id="generator" class="tab-content">
+      <h3>Generador de Códigos QR Personalizados</h3>
+      <p style="text-align:center;">Complete los datos para generar un código QR único.</p>
+      
+      <div class="form-group"><label>NIE o Código:</label><input type="text" id="nie" placeholder="Ej: 12345678"></div>
+      <div class="form-group"><label>Nombre Completo:</label><input type="text" id="nombre" placeholder="Ej: Ana García"></div>
+      <div class="form-group">
+        <label>Rol:</label>
+        <select id="rol">
+          <option value="Estudiante">Estudiante</option>
+          <option value="Docente">Docente</option>
+          <option value="Administrativo">Administrativo</option>
+          <option value="Director">Director</option>
+          <option value="Subdirector">Subdirector</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Grado:</label><input type="text" id="grado" placeholder="Ej: 10°"></div>
+      <div class="form-group"><label>Sección:</label><input type="text" id="seccion" placeholder="Ej: A"></div>
+      <div class="form-group">
+        <label>Turno:</label>
+        <select id="turno">
+          <option value="Matutino">Matutino</option>
+          <option value="Vespertino">Vespertino</option>
+          <option value="Ambos">Ambos</option>
+        </select>
+      </div>
+      
+      <div style="text-align: center;">
+        <button class="btn btn-gen" onclick="generateQR()"><span>🎨</span> Generar QR</button>
+        <button class="btn btn-clear" onclick="clearFields()"><span>🧹</span> Limpiar Campos</button>
+      </div>
+      
+      <div id="qr-output">
+        <p>Complete los datos y haga clic en "Generar QR"</p>
+      </div>
+      
+      <div style="text-align: center; margin-top: 20px;">
+        <button class="btn btn-dl" onclick="downloadPNG()"><span>💾</span> Descargar PNG con Nombre</button>
+      </div>
+    </div>
+
+    <!-- Pestaña 4: Manual Completo y Detallado -->
+    <div id="manual" class="tab-content">
+      <h3>Manual de Usuario del Sistema</h3>
+      <div class="voice-controls">
+        <button class="btn btn-voice" onclick="startManualVoice()"><span>🔊</span> Activar Voz y Leer Manual</button>
+        <button class="btn btn-stop" onclick="stopManualVoice()"><span>🔇</span> Detener Voz</button>
+      </div>
+      <div class="manual-container">
+        
+        <!-- Sección 1 -->
+        <div class="manual-section">
+          <div class="manual-header">
+            <div class="manual-icon">📘</div>
+            <div class="manual-title">1. Introducción al Sistema</div>
+          </div>
+          <div class="manual-content">
+            <p>Bienvenido al <strong>Sistema de Control de Asistencia Profesional</strong>. Esta plataforma digital permite registrar de manera automatizada la entrada y salida de estudiantes, docentes y personal administrativo utilizando tecnología de códigos QR. El objetivo principal es eliminar el uso de papel y agilizar el proceso de control diario.</p>
+          </div>
+        </div>
+
+        <!-- Sección 2 -->
+        <div class="manual-section">
+          <div class="manual-header">
+            <div class="manual-icon">🎨</div>
+            <div class="manual-title">2. Generador de Códigos QR</div>
+          </div>
+          <div class="manual-content">
+            <p>Antes de usar el escáner, cada persona debe tener su código. Siga estos pasos detallados en la pestaña <strong>Generador QR</strong>:</p>
+            <div class="manual-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <div class="step-title">Ingreso de Datos</div>
+                <p>Complete obligatoriamente los campos de <strong>NIE/Código</strong> y <strong>Nombre Completo</strong>. Seleccione el Rol (Estudiante, Docente, etc.), escriba el Grado y la Sección.</p>
+              </div>
+            </div>
+            <div class="manual-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <div class="step-title">Identificación Visual por Turno</div>
+                <p>El sistema asigna colores automáticamente según el turno seleccionado para facilitar la identificación visual:
+                <br>• <strong>Matutino:</strong> Genera un código color <strong>Naranja</strong>.
+                <br>• <strong>Vespertino:</strong> Genera un código color <strong>Azul</strong>.
+                <br>• <strong>Ambos:</strong> Genera un código color <strong>Púrpura</strong>.</p>
+              </div>
+            </div>
+            <div class="manual-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <div class="step-title">Generación y Descarga</div>
+                <p>Haga clic en el botón <strong>"Generar QR"</strong>. Verá el código en pantalla con una letra inicial grande en el centro (Ej: "E" para estudiante). Luego, presione <strong>"Descargar PNG"</strong>. La imagen descargada incluirá el nombre de la persona en la parte inferior.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección 3 -->
+        <div class="manual-section">
+          <div class="manual-header">
+            <div class="manual-icon">📷</div>
+            <div class="manual-title">3. Uso del Escáner y Registro</div>
+          </div>
+          <div class="manual-content">
+            <p>Para registrar la asistencia diaria, diríjase a la pestaña <strong>Escáner QR</strong>:</p>
+            <div class="manual-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <div class="step-title">Activación</div>
+                <p>Presione el botón verde <strong>"Iniciar Cámara"</strong>. Si el navegador solicita permiso para usar la cámara, haga clic en "Permitir".</p>
+              </div>
+            </div>
+            <div class="manual-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <div class="step-title">Proceso de Escaneo</div>
+                <p>Muestre el código QR frente a la cámara. El sistema lo detectará automáticamente. Al ser validado, escuchará una voz que dirá: <strong>"Nombre, Rol, Pase por favor"</strong>.</p>
+              </div>
+            </div>
+            <div class="manual-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <div class="step-title">Confirmación Visual</div>
+                <p>Aparecerá un mensaje gigante de éxito en color verde. Además, en la parte inferior verá un <strong>Comprobante Dividido</strong>: a la izquierda los datos de la persona y a la derecha un código QR de validación con la hora exacta.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección 4 -->
+        <div class="manual-section">
+          <div class="manual-header">
+            <div class="manual-icon">📊</div>
+            <div class="manual-title">4. Registros, Reportes e Impresión</div>
+          </div>
+          <div class="manual-content">
+            <p>En la pestaña <strong>Registros</strong> encontrará el historial de todas las asistencias. El sistema guarda la fecha y la hora en formato de 12 horas (AM/PM).</p>
+            <div class="manual-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <div class="step-title">Impresión Individual (Comprobante)</div>
+                <p>Cada fila de la tabla tiene un botón azul llamado <strong>"🖨️ PDF"</strong>. Al presionarlo, se descargará un comprobante individual en formato PDF con el título "Comprobante de Registro", la fecha larga, la hora exacta y los datos de la persona.</p>
+              </div>
+            </div>
+            <div class="manual-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <div class="step-title">Exportación Global</div>
+                <p>Use el botón <strong>"Exportar a PDF (Global)"</strong> para descargar un reporte completo de todos los registros. Este documento incluye un encabezado formal y un pie de página con los derechos reservados: <em>Celso Vladimir Bonilla consultor y facilitador de tecnología educativa</em>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección 5 -->
+        <div class="manual-section">
+          <div class="manual-header">
+            <div class="manual-icon">🔧</div>
+            <div class="manual-title">5. Solución de Problemas</div>
+          </div>
+          <div class="manual-content">
+            <p>Si experimenta dificultades, revise lo siguiente:</p>
+            <ul>
+                <li><strong>Problemas de Voz:</strong> Si no escucha la confirmación o la lectura del manual, verifique que el volumen de su dispositivo esté alto y no esté en modo silencio.</li>
+                <li><strong>Cámara Bloqueada:</strong> Si la cámara no inicia, recargue la página y asegúrese de conceder los permisos cuando el navegador lo pregunte.</li>
+                <li><strong>Registros Duplicados:</strong> El sistema impide escanear el mismo código dos veces en el mismo día, mostrando una alerta roja de "Código Duplicado".</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="footer">
+      Todos los derechos reservados Celso Vladimir Bonilla consultor y facilitador de tecnología educativa
+    </div>
+  </div>
+
+  <!-- Mensajes flotantes GIGANTES -->
+  <div id="success-message" class="overlay-message">
+    <div class="success-text">¡ESCANEADO EXITOSAMENTE!</div>
+    <div class="overlay-subtext">PASE POR FAVOR</div>
+  </div>
+  <div id="duplicate-message" class="overlay-message">
+    <div class="error-text">¡CÓDIGO DUPLICADO!</div>
+    <div class="overlay-subtext">YA FUE REGISTRADO HOY</div>
+  </div>
+
+  <!-- Canvas oculto para composición -->
+  <canvas id="qr-canvas" style="display:none;"></canvas>
+
+  <script>
+    let stream = null;
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('qr-canvas');
+    const ctx = canvas.getContext('2d');
+    const statusDiv = document.getElementById('status');
+    const tbody = document.getElementById('attendance-body');
+    
+    // === Utilidad: Obtener Hora Actual 12H ===
+    function getCurrentTime12H() {
+      return new Date().toLocaleTimeString('es-SV', { 
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true 
+      });
+    }
+
+    // === Utilidad: Fecha Larga ===
+    function getLongDate() {
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      return new Date().toLocaleDateString('es-ES', options);
+    }
+    
+    // === Navegación ===
+    document.querySelectorAll('.tab-btn').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        button.classList.add('active');
+        const tabId = button.getAttribute('data-tab');
+        document.getElementById(tabId).classList.add('active');
+        if (tabId === 'records') renderTable();
+      });
+    });
+
+    // === Registros ===
+    let records = JSON.parse(localStorage.getItem('attendanceRecords')) || [];
+    
+    function renderTable() {
+      tbody.innerHTML = '';
+      if (records.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">No hay registros</td></tr>';
+        return;
+      }
+      
+      const reversedRecords = [...records].reverse();
+
+      reversedRecords.forEach((rec) => {
+        const originalIndex = records.indexOf(rec);
+        const row = `<tr>
+          <td>${rec.nie}</td>
+          <td>${rec.nombre}</td>
+          <td>${rec.rol}</td>
+          <td>${rec.grado}</td>
+          <td>${rec.seccion}</td>
+          <td>${rec.turno}</td>
+          <td>${rec.fecha}</td>
+          <td>${rec.hora}</td>
+          <td>
+            <button class="btn btn-table-print" onclick="printIndividualPDF(${originalIndex})">🖨️ PDF</button>
+            <button class="btn btn-table-delete" onclick="deleteRecord(${originalIndex})">🗑️</button>
+          </td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+    renderTable();
+
+    // === Voz para Escáner (Simple) ===
+    function speakScanner(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'es-ES';
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    // === MOTOR DE LECTURA ROBUSTO PARA EL MANUAL ===
+    let manualQueue = [];
+    let manualIndex = 0;
+    let isReadingManual = false;
+    window.currentUtterance = null; // Variable global para evitar garbage collection
+
+    function startManualVoice() {
+        if (!('speechSynthesis' in window)) return alert("Navegador no soporta voz");
+        
+        stopManualVoice(); // Limpiar estado anterior
+
+        // 1. Obtener texto limpio
+        const container = document.querySelector('.manual-container');
+        const fullText = container.innerText;
+
+        // 2. Dividir en oraciones (por puntos, dos puntos o saltos de línea)
+        // La expresión regular busca terminaciones de frase o saltos de línea
+        manualQueue = fullText.split(/[\.:\n]+/g)
+                              .map(s => s.trim())
+                              .filter(s => s.length > 2); // Eliminar fragmentos vacíos
+
+        if (manualQueue.length === 0) return;
+
+        isReadingManual = true;
+        manualIndex = 0;
+        document.querySelector('.btn-voice span').textContent = '🔊 Leyendo...';
+
+        readNextChunk();
+    }
+
+    function readNextChunk() {
+        if (!isReadingManual || manualIndex >= manualQueue.length) {
+            resetManualUI();
+            return;
+        }
+
+        // Cancelar cualquier audio pendiente para asegurar el canal
+        window.speechSynthesis.cancel();
+
+        const textToRead = manualQueue[manualIndex];
+        
+        // Crear nueva instancia y asignarla a variable global (CRÍTICO)
+        window.currentUtterance = new SpeechSynthesisUtterance(textToRead);
+        window.currentUtterance.lang = 'es-ES';
+        window.currentUtterance.rate = 1.0;
+
+        // Evento al terminar la frase
+        window.currentUtterance.onend = function() {
+            manualIndex++;
+            // Pequeña pausa para naturalidad y para que el navegador respire
+            setTimeout(() => {
+                if(isReadingManual) readNextChunk();
+            }, 200);
+        };
+
+        // Manejo de errores para no romper la cadena
+        window.currentUtterance.onerror = function() {
+            manualIndex++;
+            readNextChunk();
+        };
+
+        window.speechSynthesis.speak(window.currentUtterance);
+    }
+
+    function stopManualVoice() {
+        isReadingManual = false;
+        manualQueue = [];
+        manualIndex = 0;
+        window.speechSynthesis.cancel();
+        resetManualUI();
+    }
+
+    function resetManualUI() {
+        isReadingManual = false;
+        document.querySelector('.btn-voice span').textContent = '🔊 Activar Voz y Leer Manual';
+    }
+
+    // === Cámara ===
+    async function startCamera() {
+      try {
+        const constraints = { video: { facingMode: "environment" } };
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+        video.play();
+        statusDiv.textContent = "✅ Cámara activada";
+        statusDiv.style.color = "#28a745";
+        requestAnimationFrame(scanFrame);
+      } catch (err) {
+        statusDiv.textContent = "❌ Error: " + err.message;
+        alert("Permita el acceso a la cámara.");
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+        statusDiv.textContent = "⏹️ Cámara detenida";
+      }
+    }
+
+    function scanFrame() {
+      if (!stream) return;
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
+        
+        if (code) {
+          const text = code.data.trim();
+          const parts = text.split('|');
+          if (parts.length >= 6) {
+            const [nie, nombre, rol, grado, seccion, turno] = parts;
+            const now = new Date();
+            const fecha = now.toLocaleDateString('es-ES');
+            
+            const isDup = records.some(r => r.nie === nie && r.fecha === fecha);
+            
+            if (isDup) {
+              document.getElementById('duplicate-message').style.display = 'flex';
+              speakScanner("Código duplicado.");
+              setTimeout(() => {
+                 document.getElementById('duplicate-message').style.display = 'none';
+                 requestAnimationFrame(scanFrame); 
+              }, 2500);
+            } else {
+              // Hora 12H
+              const hora = getCurrentTime12H();
+              
+              records.push({ nie, nombre, rol, grado, seccion, turno, fecha, hora });
+              localStorage.setItem('attendanceRecords', JSON.stringify(records));
+              
+              // Llenar Comprobante
+              document.getElementById('receipt-nie').textContent = nie;
+              document.getElementById('receipt-nombre').textContent = nombre;
+              document.getElementById('receipt-rol').textContent = rol;
+              document.getElementById('receipt-grado').textContent = grado;
+              document.getElementById('receipt-seccion').textContent = seccion;
+              document.getElementById('receipt-turno').textContent = turno;
+              document.getElementById('receipt-fecha').textContent = fecha;
+              document.getElementById('receipt-hora').textContent = hora;
+              document.getElementById('last-scan-container').style.display = 'flex';
+              
+              // QR Validación
+              const qrCont = document.getElementById('receipt-qr-code');
+              qrCont.innerHTML = '';
+              new QRCode(qrCont, { text: `VALIDADO:${nombre}|${fecha}|${hora}`, width: 150, height: 150 });
+
+              renderTable();
+              document.getElementById('success-message').style.display = 'flex';
+              speakScanner(`Escaneo exitoso. ${nombre}, ${rol}. Pase por favor.`);
+              
+              setTimeout(() => {
+                document.getElementById('success-message').style.display = 'none';
+                requestAnimationFrame(scanFrame);
+              }, 3000);
+            }
+            return;
+          }
+        }
+      }
+      requestAnimationFrame(scanFrame);
+    }
+
+    // === GENERADOR QR ===
+    let currentQRImg = null;
+    function generateQR() {
+      const nie = document.getElementById('nie').value.trim();
+      const nombre = document.getElementById('nombre').value.trim();
+      const rol = document.getElementById('rol').value;
+      const grado = document.getElementById('grado').value;
+      const seccion = document.getElementById('seccion').value;
+      const turno = document.getElementById('turno').value;
+      
+      if (!nie || !nombre) { alert("Faltan datos"); return; }
+      
+      const qrText = `${nie}|${nombre}|${rol}|${grado}|${seccion}|${turno}`;
+      const qrDiv = document.getElementById('qr-output');
+      qrDiv.innerHTML = "";
+      
+      let qrColor = (turno === 'Matutino') ? '#ff9d00' : (turno === 'Vespertino' ? '#4361ee' : '#7209b7');
+      let initial = rol.charAt(0).toUpperCase();
+
+      const container = document.createElement('div');
+      container.className = 'qr-container';
+      
+      new QRCode(container, {
+        text: qrText, width: 220, height: 220,
+        colorDark: qrColor, colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      qrDiv.appendChild(container);
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'qr-name-display';
+      nameDiv.textContent = nombre;
+      qrDiv.appendChild(nameDiv);
+
+      setTimeout(() => {
+        const overlay = document.createElement('div');
+        overlay.className = 'qr-overlay';
+        overlay.style.backgroundColor = qrColor;
+        overlay.textContent = initial;
+        container.appendChild(overlay);
+        currentQRImg = container.querySelector('img');
+      }, 100);
+    }
+
+    function clearFields() {
+      document.getElementById('nie').value = '';
+      document.getElementById('nombre').value = '';
+      document.getElementById('qr-output').innerHTML = '<p>Listo para generar</p>';
+      currentQRImg = null;
+    }
+
+    function downloadPNG() {
+      if (!currentQRImg) return alert("Genere el código primero.");
+      const nombre = document.getElementById('nombre').value.trim();
+      const rol = document.getElementById('rol').value;
+      const turno = document.getElementById('turno').value;
+      let qrColor = (turno === 'Matutino') ? '#ff9d00' : (turno === 'Vespertino' ? '#4361ee' : '#7209b7');
+      let initial = rol.charAt(0).toUpperCase();
+      
+      const cvs = document.createElement('canvas');
+      const ctx = cvs.getContext('2d');
+      const size = 300;
+      const paddingBottom = 50;
+      cvs.width = size; cvs.height = size + paddingBottom;
+      
+      ctx.fillStyle = "white"; ctx.fillRect(0,0, cvs.width, cvs.height);
+      ctx.drawImage(currentQRImg, 25, 25, 250, 250);
+      
+      const centerX = size / 2; const centerY = size / 2;
+      ctx.beginPath(); ctx.arc(centerX, centerY, 30, 0, 2 * Math.PI);
+      ctx.fillStyle = qrColor; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = "white"; ctx.stroke();
+      
+      ctx.fillStyle = "white"; ctx.font = "bold 35px Arial";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(initial, centerX, centerY + 2);
+      
+      ctx.fillStyle = "#333"; ctx.font = "bold 18px Arial";
+      ctx.fillText(nombre, centerX, size + 25);
+      
+      const a = document.createElement('a');
+      a.href = cvs.toDataURL("image/png");
+      a.download = `QR_${nombre}.png`;
+      a.click();
+    }
+
+    function deleteRecord(i) {
+      if(confirm("¿Eliminar registro?")) { 
+        records.splice(i, 1); 
+        localStorage.setItem('attendanceRecords', JSON.stringify(records)); 
+        renderTable(); 
+      }
+    }
+    
+    function clearAllRecords() {
+      if(confirm("¿BORRAR TODO?")) { 
+        records = []; 
+        localStorage.removeItem('attendanceRecords'); 
+        renderTable(); 
+        document.getElementById('last-scan-container').style.display='none'; 
+      }
+    }
+    
+    function searchRecords() {
+      const term = document.getElementById('search-input').value.toLowerCase();
+      const filtered = records.filter(r => r.nombre.toLowerCase().includes(term) || r.nie.includes(term));
+      
+      tbody.innerHTML = '';
+      if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px;">No encontrado</td></tr>';
+          return;
+      }
+      
+      filtered.forEach((rec) => {
+        const originalIndex = records.indexOf(rec);
+        const row = `<tr>
+          <td>${rec.nie}</td>
+          <td>${rec.nombre}</td>
+          <td>${rec.rol}</td>
+          <td>${rec.grado}</td>
+          <td>${rec.seccion}</td>
+          <td>${rec.turno}</td>
+          <td>${rec.fecha}</td>
+          <td>${rec.hora}</td>
+          <td>
+            <button class="btn btn-table-print" onclick="printIndividualPDF(${originalIndex})">🖨️ PDF</button>
+            <button class="btn btn-table-delete" onclick="deleteRecord(${originalIndex})">🗑️</button>
+          </td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    // === PDF GLOBAL ===
+    function exportToPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(22);
+      doc.setTextColor(58, 12, 163);
+      doc.text("Control de Asistencia", 105, 20, null, null, "center");
+      
+      const subTitle = `${getLongDate()} - ${getCurrentTime12H()}`;
+      doc.setFontSize(12);
+      doc.setTextColor(100);
+      doc.text(subTitle, 105, 30, null, null, "center");
+
+      doc.autoTable({
+        startY: 40,
+        head: [['NIE','Nombre','Rol','Grado','Sec','Turno','Fecha','Hora']],
+        body: records.map(r => [r.nie, r.nombre, r.rol, r.grado, r.seccion, r.turno, r.fecha, r.hora]),
+        theme: 'grid',
+        headStyles: { fillColor: [67, 97, 238] }
+      });
+
+      const pageHeight = doc.internal.pageSize.height;
+      doc.setFontSize(10);
+      doc.setTextColor(150);
+      doc.text("Todos los derechos reservados Celso Vladimir Bonilla consultor y facilitador de tecnología educativa", 105, pageHeight - 10, null, null, "center");
+
+      doc.save("Reporte_Asistencia.pdf");
+    }
+
+    // === PDF INDIVIDUAL ===
+    function printIndividualPDF(index) {
+      const rec = records[index];
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ format: 'a5' });
+      
+      doc.setLineWidth(1);
+      doc.setDrawColor(67, 97, 238);
+      doc.rect(5, 5, 138, 200);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.setTextColor(58, 12, 163);
+      doc.text("Comprobante de Registro", 74, 25, null, null, "center");
+      
+      doc.setFontSize(14);
+      doc.setTextColor(100);
+      doc.text("Control de Asistencia", 74, 35, null, null, "center");
+
+      doc.setFontSize(11);
+      doc.setTextColor(0);
+      doc.text(`Fecha: ${getLongDate()}`, 20, 50);
+      doc.text(`Hora: ${rec.hora}`, 20, 58);
+
+      doc.setDrawColor(200);
+      doc.line(20, 65, 128, 65);
+
+      doc.setFontSize(12);
+      let y = 80;
+      const gap = 10;
+      
+      doc.setFont("helvetica", "bold"); doc.text("Nombre:", 20, y);
+      doc.setFont("helvetica", "normal"); doc.text(rec.nombre, 50, y); y += gap;
+
+      doc.setFont("helvetica", "bold"); doc.text("NIE/Código:", 20, y);
+      doc.setFont("helvetica", "normal"); doc.text(rec.nie, 50, y); y += gap;
+
+      doc.setFont("helvetica", "bold"); doc.text("Rol:", 20, y);
+      doc.setFont("helvetica", "normal"); doc.text(rec.rol, 50, y); y += gap;
+
+      doc.setFont("helvetica", "bold"); doc.text("Grado/Sec:", 20, y);
+      doc.setFont("helvetica", "normal"); doc.text(`${rec.grado} - ${rec.seccion}`, 50, y); y += gap;
+
+      doc.setFont("helvetica", "bold"); doc.text("Turno:", 20, y);
+      doc.setFont("helvetica", "normal"); doc.text(rec.turno, 50, y);
+
+      doc.setFontSize(8);
+      doc.setTextColor(150);
+      doc.text("Todos los derechos reservados Celso Vladimir Bonilla consultor y facilitador de tecnología educativa", 74, 190, null, null, "center");
+
+      doc.save(`Comprobante_${rec.nombre}.pdf`);
+    }
+  </script>
+</body>
+</html>
